@@ -10,23 +10,29 @@ import csv
 import os
 
 from uno import Game, match
-from uno.agents import UnoHumanAgent, UnoRandomAgent, RuleBasedAgent, HeuristicAgent
+from uno.agents import UnoHumanAgent, UnoRandomAgent, RuleBasedAgent, HeuristicAgent, QLearningAgent
 from uno.utils import ROOT_PATH
 
 PATH = os.path.join(ROOT_PATH, 'results', 'result.csv')
 NUM_GAMES = 1000
-AGENTS = {'random': UnoRandomAgent, 'rule': RuleBasedAgent, 'heuristic': HeuristicAgent}
+AGENTS = {'random': UnoRandomAgent, 'rule': RuleBasedAgent, 'heuristic': HeuristicAgent, 'Q': QLearningAgent}
 
 
-def evaluate(eval_class, opponent_class, log):
+def make_agent(agent_class, seed, num_players):
+    if agent_class is QLearningAgent:
+        return agent_class(seed, num_players=num_players)
+    return agent_class(seed)
+
+
+def evaluate(eval_class, opponent_class, log, log_scores):
     for num_players in (2, 3, 4):
         for rules in (False, True):
             wins = 0
             for seed in range(NUM_GAMES):
                 eval_player_id = seed % num_players
-                agents = [opponent_class(seed * 10 + i) for i in range(num_players)]
-                agents[eval_player_id] = eval_class(seed)
-                if eval_class is HeuristicAgent and seed % 100 == 0:
+                agents = [make_agent(opponent_class, seed * 10 + i, num_players) for i in range(num_players)]
+                agents[eval_player_id] = make_agent(eval_class, seed, num_players)
+                if log_scores and eval_class is HeuristicAgent and seed % 100 == 0:
                     agents[eval_player_id] = eval_class(seed, log_flag=True)
                 result = match(agents, seed=seed, house_rules=rules)
                 if result['winner'] == eval_player_id:
@@ -49,14 +55,15 @@ def main():
     parser.add_argument('--opponent', default='random', choices=list(AGENTS), help='the agent type of every opponent')
     parser.add_argument('--eval', choices=list(AGENTS), help='play 1000 games for each player count and rule set')
     parser.add_argument('--log', action='store_true')
+    parser.add_argument('--log-scores', action='store_true', help='write heuristic scores to the csv for every 100th game')
     args = parser.parse_args()
     opponent_class = AGENTS[args.opponent]
 
     if args.eval:
-        evaluate(AGENTS[args.eval], opponent_class, args.log)
+        evaluate(AGENTS[args.eval], opponent_class, args.log, args.log_scores)
         return
 
-    agents = [UnoHumanAgent(Game.get_num_actions())] + [opponent_class() for _ in range(args.players - 1)]
+    agents = [UnoHumanAgent(Game.get_num_actions())] + [make_agent(opponent_class, None, args.players) for _ in range(args.players - 1)]
     try:
         while True:
             print('\nYou are player 0.')

@@ -5,3 +5,4 @@ from .human_agent import UnoHumanAgent
 from .random_agent import RandomAgent, UnoRandomAgent
 from .rule_based_agent import RuleBasedAgent
 from .heuristic_agent import HeuristicAgent
+from .q_learning_agent import QLearningAgent
