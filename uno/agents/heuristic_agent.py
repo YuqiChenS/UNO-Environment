@@ -8,7 +8,7 @@ import csv
 import os
 from uno.utils import ROOT_PATH
 
-PATH = os.path.join(ROOT_PATH, 'results', 'heuristics_v3_scrap.csv')
+PATH = os.path.join(ROOT_PATH, 'results', 'heuristics_v3.csv')
 
 
 def build_features(action, state, hand_color_counts, opp_hand_size, len_normal_actions):
